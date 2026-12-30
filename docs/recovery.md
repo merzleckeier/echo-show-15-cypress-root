@@ -40,6 +40,10 @@ starman2k01 (author of the GhostLock root for this Echo) tested this exploit on
 a PS75751.7809N unit (kernel `5.4.125-ab7`) whose U-Boot fastboot refused all
 normal `flash`/`erase`/`oem` commands with `FAIL blocked command`:
 
+- Fastboot reported `secure: yes`, `unlocked: yes` and `unlock_status: 0`.
+  The bootloader is locked despite `unlocked: yes`; normal `flash`, `erase`,
+  `oem`, `fastboot boot` and `flashing unlock` all return `FAIL blocked
+  command`.
 - The signed U-Boot image was byte-identical to 7860N's; the leak layout check
   (`0xdff32a59`, `descriptors == 0`, cold boot with Volume Down held) passed.
 - `store write` through `run_command` still worked despite the blocked normal
@@ -52,6 +56,22 @@ normal `flash`/`erase`/`oem` commands with `FAIL blocked command`:
   still only a bootloader/`store` write and does not change the kernel-side
   requirement: `ghost_grant.ko` must match the kernel build (7860N,
   `5.4.125-ab15`).
+
+## Why not bootroot (custom boot image)
+
+Bootroot / a custom kernel or LineageOS does not work on this device:
+
+- `boot` and `vbmeta` are covered by Amazon's signed AVB chain. Editing
+  `boot.img` changes the `vbmeta` digest; without Amazon's key `vbmeta` cannot
+  be re-signed. starman2k01's soft-brick was exactly this: a 4-byte kernel
+  change in `boot.img` (`/init` → `/sh`) made the unit hang at the Amazon logo
+  **before the kernel started**.
+- `store write` can write raw `boot`/`vbmeta` partitions, but cannot make the
+  locked bootloader trust an unsigned image. Do not try to boot a modified
+  `boot`/`vbmeta`.
+- The working persistence is the `/product` hook plus a kernel-matching
+  `ghost_grant.ko` (no modification of `boot`, `vbmeta`, `/system` or
+  `/vendor`).
 
 ## Safety checks in the tool
 

@@ -10,12 +10,16 @@ commands, then writes a small root hook to the raw ext4 `/product` partition.
 `/system` and `/vendor` are left untouched (dm-verity stays on).
 
 > [!WARNING]
-> **Experimental, for one firmware build only.** Tested on one Echo Show 15
-> 2nd gen that reported `unlocked: yes` in fastboot. Other builds, newer OTAs
-> and locked bootloaders are untested. A wrong image or a half-written
-> partition can brick the Echo; keep the stock product image and a recovery
-> path. No warranty. Do not let the Echo update before rooting — keep it off
-> Wi-Fi / do not sign in with an Amazon account until the install is done.
+> **Experimental, for one firmware build only.** Tested on Echo Show 15 2nd
+> gen units whose bootloader is effectively locked: fastboot reports
+> `secure: yes`, `unlocked: yes` (misleading) and `unlock_status: 0`, and
+> normal `flash`/`erase`/`oem` commands return `FAIL blocked command`. The
+> exploit works because `store write` through U-Boot's `run_command` bypasses
+> that command gate. Other builds and newer OTAs are untested. A wrong image
+> or a half-written partition can brick the Echo; keep the stock product image
+> and a recovery path. No warranty. Do not let the Echo update before rooting
+> — keep it off Wi-Fi / do not sign in with an Amazon account until the
+> install is done.
 
 ## What it does
 
@@ -64,7 +68,7 @@ commands, then writes a small root hook to the raw ext4 `/product` partition.
 | Build | `PS75751.7860N` / `0037146768516` |
 | Kernel | `5.4.125-ab15` |
 | U-Boot | `01.01.250805.194532` |
-| Fastboot | `18d1:4ee7`, `getvar unlocked: yes` |
+| Fastboot | `18d1:4ee7`; `getvar`: `secure: yes`, `unlocked: yes`, `unlock_status: 0`; normal `flash`/`erase`/`oem` return `FAIL blocked command`; `store write` works |
 | Partitions | `/product` 12 MiB raw ext4 (no verity); `/system`, `/vendor` dm-verity |
 
 Pinned OTA: `update-kindle-cypress-PS75751_user_7860_0037146768516.bin`,
@@ -83,6 +87,11 @@ PS75751.7809N (kernel `5.4.125-ab7`) and reported:
   write` through `run_command` still worked: it restored the stock 32 MiB boot
   partition (hash-verified and read back) and **unbricked the Echo** without
   disassembly.
+- His units report `secure: yes`, `unlocked: yes` and `unlock_status: 0`;
+  every normal fastboot write command (`flash`, `erase`, `oem`, `fastboot
+  boot`, `flashing unlock`) returns `FAIL blocked command`. The bootloader is
+  locked despite `unlocked: yes`; the U-Boot `store write` path bypasses that
+  command gate.
 - The signed U-Boot image on his 7809N unit was byte-identical to 7860N's, so
   `run_command`, the leak offsets and the scratch addresses matched; the leak
   layout check (`0xdff32a59` at offset `0x1040`, `descriptors == 0`) passed.
@@ -94,10 +103,23 @@ PS75751.7809N (kernel `5.4.125-ab7`) and reported:
   repository use Linux usbfs, so Linux is the tested path.
 - `ghost_grant.ko` is built for the 7860N kernel (`5.4.125-ab15`); a 7809N
   kernel (`5.4.125-ab7`) would need its own offsets. Recovering stock boot
-  moved his unit to PS75751.7860N, where the payload here matches.
+  moved his unit to PS75751.7860N, where the payload here matches; he is back
+  to durable root there.
 
-Thank you to starman2k01 for testing this, confirming the fastboot path and
-sharing the unbrick notes.
+He also tried **bootroot** (custom boot image / initramfs) and it does not
+work on this device:
+- A 4-byte change in the kernel inside `boot.img` (`/init` → `/sh`) made the
+  device hang at the Amazon logo **before the kernel started** — the `vbmeta`
+  digest no longer matched. That was the soft-brick recovered with `store
+  write`.
+- `boot` and `vbmeta` are both covered by Amazon's signed AVB chain. Editing
+  `boot` requires re-signing `vbmeta`, which needs Amazon's key we do not have.
+- `store write` can write raw `boot`/`vbmeta` partitions, but it cannot make
+  the bootloader trust an unsigned image. Do not try bootroot/LineageOS; the
+  `/product` hook is the supported route.
+
+Thank you to starman2k01 for testing this, confirming the fastboot path,
+the locked bootloader/AVB facts and sharing the unbrick notes.
 
 ## Layout
 
@@ -107,7 +129,6 @@ CREDITS.md, LICENSE (GPL-3.0)
 docs/vulnerability.md   root cause + exploitation details
 docs/selinux.md         ghost_grant.ko offsets, policy notes, module build
 docs/recovery.md        flashing / recovery notes
-docs/xda-thread.md      draft forum post
 payload/
   zlock.rc              /product/etc/init/zlock.rc
   root_service.sh       /product/etc/init/root_service.sh
@@ -241,7 +262,8 @@ manual install steps.
   `product` partition if you plan to experiment.
 - Only the boot chain was tested on this build; offsets do not carry over to
   other Fire OS versions. Never let the Echo update (OTA packages are
-  disabled by the echo-dot-assist install).
+  disabled by the echo-dot-assist install). Do not write `boot`/`vbmeta`:
+  verified boot (AVB) rejects unsigned boot images before the kernel runs.
 - Bluetooth and speaker gain are not configured in the echo-dot-assist port
   yet; the voice round-trip (wake word → Assist → TTS) is not verified yet.
 - Legal/ToS: root only your own device. This project ships no Amazon

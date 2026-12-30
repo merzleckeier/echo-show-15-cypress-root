@@ -43,7 +43,9 @@ other proprietary Amazon file is included.
   **starman2k01** for independently testing this U-Boot fastboot exploit on
   his 7809N unit, confirming the shared U-Boot layout, and sharing the unbrick
   notes (blocked fastboot commands, `store write`, Windows UsbDk, trigger
-  `-1`).
+  `-1`), plus the locked bootloader (`secure: yes`, `unlock_status: 0`) and
+  AVB/bootroot findings (a 4-byte `boot.img` change soft-bricked at the Amazon
+  logo before the kernel; `boot`/`vbmeta` are in Amazon's signed AVB chain).
 - `payload/zlock.rc`, `payload/root_service.sh`: our product-partition
   persistence and root command service for cypress 7860.
 - Thank you to the **Linux kernel community** ([kernel.org](https://www.kernel.org/))
@@ -97,5 +99,7 @@ other proprietary Amazon file is included.
 - Echo Show 15 (2nd gen, 2024), model label **CP38RE**
   (`ro.product.model=AEOCY`, `ro.product.device=cypress`), Fire OS 7.0 /
   Android 9 SDK 28, build **PS75751.7860N** / **0037146768516**, kernel
-  **5.4.125-ab15**, U-Boot `01.01.250805.194532`, serial reported
-  `unlocked: yes` (locked bootloaders and other builds were not tested).
+  **5.4.125-ab15**, U-Boot `01.01.250805.194532`.  Fastboot reported
+  `secure: yes`, `unlocked: yes` and `unlock_status: 0`; normal
+  `flash`/`erase`/`oem` commands were blocked while `store write` through the
+  U-Boot bug worked.  Other builds were not tested.
