@@ -1,0 +1,19 @@
+# build products and local files
+tools/uurb
+tools/uctlreq
+module/*.o
+module/*.ko
+module/.*.cmd
+module/*.mod
+module/*.mod.c
+module/Module.symvers
+module/modules.order
+*.img
+*.bin
+*.bin.signed
+*.log
+product_stock.img
+product_mod.img
+sepolicy.hassmic
+__pycache__/
+*.pyc

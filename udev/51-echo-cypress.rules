@@ -1,0 +1,6 @@
+# USB access for the Echo Show 15 (2nd gen, cypress) U-Boot fastboot gadget and adb.
+# Install as /etc/udev/rules.d/51-echo-cypress.rules and reload udev:
+#   sudo cp udev/51-echo-cypress.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", ATTR{idProduct}=="4ee7", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1949", MODE="0660", TAG+="uaccess"

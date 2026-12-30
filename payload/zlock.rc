@@ -1,0 +1,26 @@
+# Echo Show 15 (2nd gen, cypress) root payload for /product/etc/init/zlock.rc
+#
+# Load ghost_grant.ko as early as init parses /product/etc/init (on fs), so SELinux is
+# permissive for the rest of the boot.  The adb property sequence below is the
+# known-good USB adb bring-up for this Fire OS build; root_service.sh closes the
+# Wi-Fi adb port again once boot_completed is reached (USB adb is not affected).
+
+on fs
+    insmod /product/etc/init/ghost_grant.ko
+
+on boot
+    setprop service.adb.tcp.port 5555
+
+on property:service.adb.tcp.port=5555
+    restart adbd
+
+on property:sys.boot_completed=1
+    setprop service.adb.tcp.port 5555
+    setprop sys.usb.config adb
+    restart adbd
+
+service ghost_root /system/bin/sh /product/etc/init/root_service.sh
+    class main
+    user root
+    group root shell log inet
+    seclabel u:r:shell:s0
