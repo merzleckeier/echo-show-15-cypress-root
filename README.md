@@ -216,4 +216,26 @@ manual install steps.
   yet; the voice round-trip (wake word → Assist → TTS) is not verified yet.
 - Legal/ToS: root only your own device. This project ships no Amazon
   firmware, APKs, or derived SELinux policy; no vendor contact has been made.
-  See [`CREDITS.md`](CREDITS.md) and [`LICENSE`](LICENSE) (GPL-3.0).
+  See [`LICENSE`](LICENSE) (GPL-3.0).
+
+## Credits and thanks
+
+Thank you to everyone whose work this builds on — full details and links are
+in [`CREDITS.md`](CREDITS.md):
+
+- **starman2k01** ([echo-show-15-ghostlock](https://github.com/starman2k01/echo-show-15-ghostlock)),
+  **BookCatKid** ([hoya-runtime-root](https://github.com/BookCatKid/hoya-runtime-root)),
+  and **NebuSec / IonStack** (GhostLock, CVE-2026-43499) for the
+  `ghost_grant` / SELinux-relax and `/product` boot-hook lineage.
+- **Julian Imhof and contributors** ([Gamer92000/echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist))
+  for `hassmic`, the porting framework/scripts, and the `devices/cypress/`
+  port that this root hook boots.
+- **jxlarrea** ([Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite))
+  for the Home Assistant dashboard app.
+- **R0rt1z2**, **k4y0z**, **gamer-firebreak** and the wider Echo modding and
+  Home Assistant communities for the public unlock tools, notes and ports.
+- **topjohnwu** ([Magisk](https://github.com/topjohnwu/Magisk)) for
+  `magiskpolicy`; **xpirt** for `sdat2img`; the **U-Boot**, **Linux kernel**,
+  **e2fsprogs**, **pyusb/libusb**, **brotli**, **Python**, **Android
+  platform-tools** and **Clang/LLD** maintainers; and **FTVDB** for the
+  firmware catalog and metadata.
