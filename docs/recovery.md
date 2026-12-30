@@ -34,6 +34,25 @@ After a successful flash, `fastboot continue` boots Android (verified), or
 power-cycle without holding minus.  Fire OS appears as `1949:01d0` and adb
 works.
 
+## Independent unbrick report (7809N)
+
+starman2k01 (author of the GhostLock root for this Echo) tested this exploit on
+a PS75751.7809N unit (kernel `5.4.125-ab7`) whose U-Boot fastboot refused all
+normal `flash`/`erase`/`oem` commands with `FAIL blocked command`:
+
+- The signed U-Boot image was byte-identical to 7860N's; the leak layout check
+  (`0xdff32a59`, `descriptors == 0`, cold boot with Volume Down held) passed.
+- `store write` through `run_command` still worked despite the blocked normal
+  commands. It restored the stock 32 MiB `boot` partition (hash verified, read
+  back) and the Echo booted again without disassembly.
+- On Windows the libusb port needed the UsbDk backend; the trigger helper
+  sometimes returned `-1` while the command still executed (verify with a
+  read-only `store read` first).
+- This trick bypasses the normal fastboot command gate on that unit; it is
+  still only a bootloader/`store` write and does not change the kernel-side
+  requirement: `ghost_grant.ko` must match the kernel build (7860N,
+  `5.4.125-ab15`).
+
 ## Safety checks in the tool
 
 `tools/cypress_fastboot.py` refuses to touch the gadget if the leak does not

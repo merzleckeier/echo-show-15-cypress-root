@@ -39,7 +39,11 @@ other proprietary Amazon file is included.
   `+0x14f4044` to `selinux_state`, clearing `enforcing` at `+1`), the
   `selinux_status_update_setenforce()` status-page update, and the mount
   point (`/product/etc/init/zlock.rc` parsed at boot).  The GhostLock futex
-  kernel exploit itself is not used for this 7860 route.
+  kernel exploit itself is not used for this 7860 route.  Thank you also to
+  **starman2k01** for independently testing this U-Boot fastboot exploit on
+  his 7809N unit, confirming the shared U-Boot layout, and sharing the unbrick
+  notes (blocked fastboot commands, `store write`, Windows UsbDk, trigger
+  `-1`).
 - `payload/zlock.rc`, `payload/root_service.sh`: our product-partition
   persistence and root command service for cypress 7860.
 - Thank you to the **Linux kernel community** ([kernel.org](https://www.kernel.org/))

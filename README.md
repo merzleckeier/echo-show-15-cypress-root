@@ -72,6 +72,33 @@ sha256 `ba8e34e54ec3d58cbb0fb162057982a94d6ed8b4fba591e80583ebde6c52aced`.
 Stock `product.img` extracted from it (12,582,912 bytes), sha256
 `94a7e94af5693e6e05ad5a951e1e91ecf19fc4f5861ed42fcae9107b8ee5d8fc`.
 
+## Independent confirmation (2026-12-30)
+
+**starman2k01**, author of the GhostLock root for this Echo
+([echo-show-15-ghostlock](https://github.com/starman2k01/echo-show-15-ghostlock)),
+independently reproduced this fastboot exploit on an Echo Show 15 2nd gen on
+PS75751.7809N (kernel `5.4.125-ab7`) and reported:
+
+- Normal fastboot `flash`/`erase`/`oem` commands were blocked, but `store
+  write` through `run_command` still worked: it restored the stock 32 MiB boot
+  partition (hash-verified and read back) and **unbricked the Echo** without
+  disassembly.
+- The signed U-Boot image on his 7809N unit was byte-identical to 7860N's, so
+  `run_command`, the leak offsets and the scratch addresses matched; the leak
+  layout check (`0xdff32a59` at offset `0x1040`, `descriptors == 0`) passed.
+- A cold boot with **Volume Down held** was required; `adb reboot bootloader`
+  gave the different heap layout and the safety check refused it.
+- On Windows, a libusb port needs the **UsbDk** backend
+  (`LIBUSB_OPTION_USE_USBDK`); the trigger helper sometimes reported `-1`
+  while the command still executed. The `uurb`/`uctlreq` helpers in this
+  repository use Linux usbfs, so Linux is the tested path.
+- `ghost_grant.ko` is built for the 7860N kernel (`5.4.125-ab15`); a 7809N
+  kernel (`5.4.125-ab7`) would need its own offsets. Recovering stock boot
+  moved his unit to PS75751.7860N, where the payload here matches.
+
+Thank you to starman2k01 for testing this, confirming the fastboot path and
+sharing the unbrick notes.
+
 ## Layout
 
 ```
@@ -102,7 +129,10 @@ udev/51-echo-cypress.rules
 
 - Linux PC with Python 3, `pyusb` (`python3-usb` or `pip install pyusb`),
   `cc`/`make`, `e2fsprogs` (`debugfs`), `brotli` (to extract the stock image),
-  and `adb`/`fastboot` for normal device access.
+  and `adb`/`fastboot` for normal device access. The bundled `uurb`/`uctlreq`
+  helpers use Linux usbfs; on Windows a libusb port needs the UsbDk backend
+  (`LIBUSB_OPTION_USE_USBDK`, see the independent confirmation above). Linux
+  is the tested path.
 - USB data cable. udev rule: `sudo cp udev/51-echo-cypress.rules /etc/udev/rules.d/`
   then `sudo udevadm control --reload-rules && sudo udevadm trigger`.
 - The Echo in **U-Boot fastboot mode** (`lsusb` shows `18d1:4ee7`). On the
